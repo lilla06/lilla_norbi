@@ -152,8 +152,8 @@ export default function Layout({ children }) {
                 <button type="button" onClick={() => navigateFromMenu('/admin/tasks')}>
                   Feladatok
                 </button>
-                <button type="button" onClick={() => navigateFromMenu('/admin/wishlist')}>
-                  Wishlist
+                <button type="button" onClick={() => navigateFromMenu('/admin/notes')}>
+                  Jegyzetek
                 </button>
               </div>
             </div>

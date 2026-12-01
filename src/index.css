@@ -4234,3 +4234,139 @@ p {
     font-size: 12px;
   }
 }
+
+/* Admin oldal stílusok */
+.notes-admin-card {
+  width: min(100%, 1100px);
+}
+
+.notes-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  margin: 18px 0;
+}
+
+.notes-toolbar input,
+.notes-editor-modal input,
+.notes-editor-modal textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.notes-toolbar input {
+  padding: 12px 14px;
+  color: var(--ink);
+  background: rgba(255, 248, 231, 0.92);
+  border: 1px solid rgba(112, 84, 50, 0.22);
+  border-radius: 3px;
+}
+
+.notes-toolbar button {
+  min-height: 44px;
+  padding: 10px 16px;
+  color: var(--cream-light);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--forest);
+  border: 1px solid var(--forest);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.note-card {
+  position: relative;
+  min-height: 220px;
+  background: rgba(255, 248, 231, 0.82);
+  border: 1px solid rgba(112, 84, 50, 0.18);
+  border-radius: 4px;
+  box-shadow: 0 12px 28px rgba(36, 53, 31, 0.12);
+}
+
+.note-card.is-pinned {
+  border-color: rgba(184, 150, 46, 0.72);
+  box-shadow: 0 14px 30px rgba(184, 150, 46, 0.16);
+}
+
+.note-pin {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--gold-deep);
+  font-size: 22px;
+  line-height: 1;
+  background: rgba(255, 248, 231, 0.94);
+  border: 1px solid rgba(112, 84, 50, 0.16);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.note-card-open {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: 100%;
+  min-height: 220px;
+  padding: 22px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.note-card-open h2 {
+  margin: 0 42px 10px 0;
+  color: var(--forest);
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 1.08;
+}
+
+.note-card-open p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--brown-deep);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
+
+.note-card-open time {
+  margin-top: 14px;
+  color: var(--brown);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+.notes-empty {
+  padding: 32px 0;
+  color: var(--brown-deep);
+  text-align: center;
+}
+
+.notes-editor-modal textarea {
+  min-height: 260px;
+}
+
+.notes-delete-button {
+  margin-right: auto;
+  background: rgba(116, 62, 45, 0.92) !important;
+  border-color: rgba(116, 62, 45, 0.92) !important;
+}

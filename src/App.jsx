@@ -14,6 +14,7 @@ import AuthPage from './pages/AuthPage'
 import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
 import RsvpPage from './pages/RsvpPage'
+import AdminNotesPage from './pages/AdminNotesPage'
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
         <Route path="/admin/tasks/:taskId" element={<AdminTaskDetailPage />} />
         <Route path="/admin/wishlist" element={<AdminWishlistPage />} />
         <Route path="/admin/wishlist/:materialId" element={<AdminWishlistItemPage />} />
+        <Route path="/admin/notes" element={<AdminNotesPage />} />
         <Route path="*" element={<HomePage />} />
       </Routes>
     </Layout>
