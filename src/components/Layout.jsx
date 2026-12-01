@@ -174,8 +174,8 @@ export default function Layout({ children }) {
 
       <footer className="site-footer">
         <p>Kapcsolat</p>
-        <a href="mailto:lilla@example.com">lilla@example.com</a>
-        <a href="mailto:norbi@example.com">norbi@example.com</a>
+        <a href="mailto:lilla.matyasi@gmail.com">lilla.matyasi@gmail.com</a>
+        <a href="mailto:norbi.ruszin@gmail.com">norbi.ruszin@gmail.com</a>
       </footer>
     </>
   )

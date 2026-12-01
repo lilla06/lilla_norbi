@@ -80,20 +80,20 @@ function scheduleMinutes(time) {
 
 const infoCards = [
   {
-    title: 'Időpont',
-    text: '2027. június 5., szombat. A szertartás 16:00-kor kezdődik, kérünk, érkezzetek időben.',
+    title: 'Érkezés',
+    text: '2027. június 5-én, 14:30 kor veszi kezdetét a templomi szertartás. Kérünk titeket hogy legkésőbb 14:15-re érkezzetek a helyszínre. A templomi szertartás után a násznép a Kisoroszi Magyar Golf Clubba megy kocsival, ahol a polgári szertartást és a lakodalmat tartjuk.',
   },
   {
     title: 'Helyszín',
-    text: 'Az esküvő egy erdő szélén álló birtokon lesz. A pontos címet és térképet hamarosan itt találjátok.',
-  },
-  {
-    title: 'Parkolás',
-    text: 'A helyszínen ingyenes parkolási lehetőség áll rendelkezésre a vendégek számára.',
+    text: 'A templom címe: 2024 Kisoroszi, Szentolvasó Királynéja templom, Széchenyi út 41. \n A polgári szertartás és a lakodalom helyszíne: Kisoroszi Magyar Golf Club, 2024 Kisoroszi, Kossuth utca 73.',
   },
   {
     title: 'Szállás',
-    text: 'A távolabbról érkezőknek szállást szervezünk a közelben. A részleteket a visszajelzés után egyeztetjük.',
+    text: 'A násznép egy részének tudunk szállást biztosítani a helyszínen, valamint a faluban. Kérjük, jelezzétek szállásigényeteket a visszajelzésnél. A szállásigényeket a jelentkezés sorrendjében tudjuk biztosítani. Késöbb jelentkezünk itt a szobabeosztással. A szobákat már szombat reggeltől át tudjátok venni.',
+  },
+  {
+    title: 'Parkolás',
+    text: 'A faluban megszálló vendégeket arra kérnénk, hogy a faluban parkoljatok le, így nyugodtan tudtok fogyasztani a bárban. Az éjszakai fuvarrol gondoskodunk. Többi vendégünknek a helyszínen lesz lehetőség parkolni. Kérjük, hogy a templomi szertartás után segítsetek a faluban megszálló vendégeknek eljutni a helyszínre. Előre is nagyon köszönjük!',
   },
   {
     title: 'Nászajándék',
@@ -470,25 +470,26 @@ export default function HomePage() {
             alt="Lilla és Norbi"
           />
           <p className="eyebrow">Meghívó</p>
-          <h2>Kedves Vendégeink!</h2>
+          <h2>Kedves Családunk, Barátaink!</h2>
           <div className="gold-divider">
             <span>&#10022;</span>
           </div>
           <p>
-            Nagy örömmel osztjuk meg veletek, hogy összekötjük az életünket. Egy
-            meghitt, erdei hangulatú napra készülünk, ahol a legfontosabb emberek
-            vesznek körül minket.
+            Nagy örömmel hívunk meg Benneteket, hogy részesei legyetek miként veszi kezdetét életünk legnagyobb utazása.
+            A templomi szertartás 2027. június 5-én 14:30-kor veszi kezdetét, a Kisoroszi Szentolvasó Királynéja templomban. Innen megyünk át a Kisoroszi Magyar Golf Clubba, ahol a polgári szertartást és a lakodalmat tartjuk.
           </p>
           <p>
-            Ezen az oldalon minden fontos tudnivalót összegyűjtöttünk: a nap
-            menetrendjét, a helyszínt, a dress code-ot és a visszajelzés
-            lehetőségét. Kérünk, nézz körül, és jelezd, hogy számíthatunk-e rád.
+            Nagyon kérünk Titeket, hogy legkésőbb 2027. április 1-ig jelezzétek az esküvői honlapunkon, hogy számíthatunk-e a jelenlétetekre.
+          </p>
+          <p>
+            Álmaink nászútjának megvalósításához számunkra a legtöbb segítséget a borítékos támogatás jelenti.
+            Szívből köszönjük az összes kalandot, amit nektek hála átélhetünk!
           </p>
           <p className="invitation-signature">Szeretettel, Lilla &amp; Norbi</p>
         </div>
       </section>
 
-      <section id="quick-actions" className="quick-actions reveal" aria-label="Gyors elérés">
+      <section id="quick-actions" className="content-section quick-actions reveal">
         {quickActions.map((action) =>
           action.type === 'route' ? (
             <Link className="quick-action" to={action.to} key={action.label}>
@@ -584,9 +585,9 @@ export default function HomePage() {
             <span>&#10022;</span>
           </div>
           <p className="section-lead">
-            Az esküvő témája enchanted forest. Kérünk, öltözzetek az erdő
-            színvilágához: természetes zöldek, meleg barnák, bézs árnyalatok és
-            finom arany részletek. A talpig fehéret a menyasszonynak tartogatjuk.
+            Az esküvő témája az elvarázsolt erdő. Kérünk Titeket, öltözzetek az erdő
+            színvilágához: zöldek, barnák, bézs árnyalatok. Kérjük kerüljétek a hrsány színeket, pirosat, pinket.
+            A szertartás füves területen lesz, így kérjük ehhez megfelelő cipőt válasszatok.
           </p>
         </div>
         <div className="swatch-grid">

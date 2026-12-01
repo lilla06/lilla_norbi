@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 
 const allergyOptions = ['gluténérzékeny', 'laktózérzékeny', 'egyéb']
 
-function createGuest(name = '', allergiesText = '') {
+function createGuest(name = '', allergiesText = '', accommodationRequested = false) {
   const allergyList = allergiesText
     .split(',')
     .map((allergy) => allergy.trim())
@@ -21,6 +21,7 @@ function createGuest(name = '', allergiesText = '') {
     name,
     allergies: otherAllergies.length > 0 ? [...knownAllergies, 'egyéb'] : knownAllergies,
     otherAllergy: otherAllergies.join(', '),
+    accommodationRequested: Boolean(accommodationRequested),
   }
 }
 
@@ -66,7 +67,7 @@ export default function RsvpPage() {
 
       const { data } = await supabase
         .from('guests')
-        .select('name, response, allergies')
+        .select('name, response, allergies, accommodation_requested')
         .eq('user_id', user.id)
 
       if (data?.length > 0) {
@@ -78,7 +79,11 @@ export default function RsvpPage() {
         setGuestCount(isAttending ? data.length : 1)
         setGuests(
           isAttending
-            ? data.map((guest) => createGuest(guest.name, guest.allergies || ''))
+            ? data.map((guest) => createGuest(
+                guest.name,
+                guest.allergies || '',
+                guest.accommodation_requested,
+              ))
             : [createGuest(userName)],
         )
       } else {
@@ -180,6 +185,8 @@ export default function RsvpPage() {
       name: guest.name.trim(),
       response: attending,
       allergies: attending ? formatAllergies(guest) : '',
+      accommodation_requested: attending ? guest.accommodationRequested : false,
+      accommodation_status: 'pending',
     }))
 
     const { error } = await supabase.from('guests').insert(rows)
@@ -296,6 +303,23 @@ export default function RsvpPage() {
                           }
                         />
                       )}
+
+                      <p>Helyszíni szállás</p>
+                      <label className="checkbox-row accommodation-choice">
+                        <input
+                          type="checkbox"
+                          checked={guest.accommodationRequested}
+                          onChange={(event) =>
+                            updateGuest(index, 'accommodationRequested', event.target.checked)
+                          }
+                        />
+                        Szeretnék a helyszínen aludni
+                      </label>
+                      <p className="accommodation-note">
+                        A helyszínen rendelkezésünkre áll korlátozott számban egyszerű (nagy részben emeletes ágyas) szálláslehetőség.
+                        Sajnos nem tudunk mindenkinek szállást biztosítani, ez most csak egy igényfelmérés; később
+                        visszajelzünk a szobabeosztást illetően.
+                      </p>
                     </fieldset>
                   ))}
                 </div>
