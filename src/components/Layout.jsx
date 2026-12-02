@@ -120,7 +120,10 @@ export default function Layout({ children }) {
               <button type="button" onClick={handleSignOut}>Kijelentkezés</button>
             </>
           ) : (
-            <Link to="/login" onClick={closeMenu}>Bejelentkezés / regisztráció</Link>
+            <>
+              <Link to="/rsvp" onClick={closeMenu}>Visszajelzés</Link>
+              <Link to="/login" onClick={closeMenu}>Bejelentkezés / regisztráció</Link>
+            </>
           )}
           {isAdmin(user) && (
             <div className="menu-group">

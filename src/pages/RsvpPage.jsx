@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import Monogram from '../components/Monogram'
 import { supabase } from '../lib/supabase'
 
@@ -39,7 +39,6 @@ function formatAllergies(guest) {
 }
 
 export default function RsvpPage() {
-  const navigate = useNavigate()
   const [currentUser, setCurrentUser] = useState(null)
   const [response, setResponse] = useState('')
   const [guestCount, setGuestCount] = useState(1)
@@ -49,6 +48,12 @@ export default function RsvpPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
+  const [authMode, setAuthMode] = useState(null)
+  const [guestEmail, setGuestEmail] = useState('')
+  const [guestName, setGuestName] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authPasswordConfirm, setAuthPasswordConfirm] = useState('')
+  const [authModalMode, setAuthModalMode] = useState(null)
 
   useEffect(() => {
     async function loadRsvp() {
@@ -56,7 +61,8 @@ export default function RsvpPage() {
       const user = userData.user
 
       if (!user) {
-        navigate('/login')
+        setIsLoading(false)
+        setIsEditing(true)
         return
       }
 
@@ -94,7 +100,13 @@ export default function RsvpPage() {
     }
 
     loadRsvp()
-  }, [navigate])
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setCurrentUser(session?.user || null)
+    })
+
+    return () => authListener.subscription.unsubscribe()
+  }, [])
 
   function handleResponseChange(nextResponse) {
     setResponse(nextResponse)
@@ -102,7 +114,97 @@ export default function RsvpPage() {
 
     if (nextResponse === 'no') {
       setGuestCount(1)
-      setGuests([createGuest(currentUser?.user_metadata?.name || currentUser?.email || '')])
+      setGuests([createGuest(guestName)])
+    } else if (guests.length === 1 && !guests[0].name.trim()) {
+      setGuests([createGuest(guestName)])
+    }
+  }
+
+  function handleGuestNameChange(value) {
+    setGuestName(value)
+
+    setGuests((currentGuests) => {
+      if (currentGuests.length === 0) {
+        return [createGuest(value)]
+      }
+
+      return currentGuests.map((guest, index) =>
+        index === 0 ? { ...guest, name: value } : guest,
+      )
+    })
+  }
+
+  function chooseAuthMode(mode) {
+    setAuthMode(mode)
+    setStatusMessage('')
+    setGuestName(currentUser?.user_metadata?.name || '')
+  }
+
+  function openAuthModal(mode) {
+    setAuthModalMode(mode)
+    setAuthPassword('')
+    setAuthPasswordConfirm('')
+    setStatusMessage('')
+  }
+
+  function closeAuthModal() {
+    setAuthModalMode(null)
+  }
+
+  async function handleLogin(event) {
+    event.preventDefault()
+    setStatusMessage('')
+
+    if (!guestEmail || !authPassword) {
+      setStatusMessage('Add meg az email címedet és a jelszavadat.')
+      return
+    }
+
+    setIsSubmitting(true)
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: guestEmail,
+      password: authPassword,
+    })
+    setIsSubmitting(false)
+
+    if (error) {
+      setStatusMessage(`Nem sikerült a belépés: ${error.message}`)
+      return
+    }
+
+    setCurrentUser(data.user)
+    setAuthMode('login')
+    setAuthPassword('')
+    setAuthModalMode(null)
+
+    await handleSubmit(null, 'login', data.user)
+
+    const { data: existingRows } = await supabase
+      .from('guests')
+      .select('name, response, allergies, accommodation_requested')
+      .eq('user_id', data.user.id)
+
+    if (existingRows?.length > 0) {
+      const isAttending = existingRows.some((guest) => guest.response)
+      setHasResponded(true)
+      setIsEditing(false)
+      setResponse(isAttending ? 'yes' : 'no')
+      setGuestCount(isAttending ? existingRows.length : 1)
+      setGuests(
+        isAttending
+          ? existingRows.map((guest) => createGuest(
+              guest.name,
+              guest.allergies || '',
+              guest.accommodation_requested,
+            ))
+          : [createGuest(data.user.user_metadata?.name || data.user.email || '')],
+      )
+      setStatusMessage('Sikeresen bejelentkeztél. A korábbi válaszodat módosíthatod.')
+    } else {
+      setHasResponded(false)
+      setIsEditing(true)
+      setGuests([createGuest(data.user.user_metadata?.name || data.user.email || '')])
+      setStatusMessage('Sikeresen bejelentkeztél. Folytathatod a visszajelzést.')
     }
   }
 
@@ -145,17 +247,14 @@ export default function RsvpPage() {
     )
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function handleSubmit(event, submitMode = authMode, accountUserOverride = null) {
+    event?.preventDefault()
     setStatusMessage('')
+
+    const effectiveAuthMode = submitMode || authMode
 
     if (!response) {
       setStatusMessage('Kérlek válaszd ki, hogy részt tudsz-e venni.')
-      return
-    }
-
-    if (!currentUser) {
-      setStatusMessage('A beküldéshez be kell jelentkezned.')
       return
     }
 
@@ -167,12 +266,103 @@ export default function RsvpPage() {
       return
     }
 
+    if (!accountUserOverride && !currentUser && effectiveAuthMode === 'guest' && !guestEmail.trim()) {
+      setStatusMessage('A visszajelzéshez add meg az email címedet.')
+      return
+    }
+
+    if (!accountUserOverride && !currentUser && effectiveAuthMode === 'register') {
+      if (!guestEmail.trim()) {
+        setStatusMessage('A regisztrációhoz add meg az email címedet.')
+        return
+      }
+      if (!authPassword || authPassword.length < 6) {
+        setStatusMessage('A jelszónak legalább 6 karakter hosszúnak kell lennie.')
+        return
+      }
+      if (authPassword !== authPasswordConfirm) {
+        setStatusMessage('A két jelszó nem egyezik.')
+        return
+      }
+    }
+
     setIsSubmitting(true)
+
+    if (!accountUserOverride && !currentUser && effectiveAuthMode === 'guest') {
+      const guestRows = guestsToSave.map((guest) => ({
+        name: guest.name.trim(),
+        response: attending,
+        allergies: attending ? formatAllergies(guest) : '',
+        accommodation_requested: attending ? guest.accommodationRequested : false,
+      }))
+
+      const { error } = await supabase.rpc('submit_guest_rsvp', {
+        p_email: guestEmail.trim(),
+        p_guests: guestRows,
+      })
+
+      setIsSubmitting(false)
+
+      if (error) {
+        setStatusMessage(`Nem sikerült menteni a visszajelzést: ${error.message}`)
+        return
+      }
+
+      setHasResponded(true)
+      setIsEditing(false)
+      setStatusMessage('Sikeresen visszajeleztél. Ezt a választ regisztráció nélkül később már nem tudod módosítani.')
+      return
+    }
+
+    let accountUser = accountUserOverride || currentUser
+
+    if (!accountUser && effectiveAuthMode === 'register') {
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        email: guestEmail.trim(),
+        password: authPassword,
+        options: {
+          data: {
+            name: guestsToSave[0].name.trim(),
+          },
+        },
+      })
+
+      if (signUpError) {
+        setIsSubmitting(false)
+        setStatusMessage(`Nem sikerült a regisztráció: ${signUpError.message}`)
+        return
+      }
+
+      accountUser = signUpData.session?.user || null
+
+      if (!accountUser) {
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+          email: guestEmail.trim(),
+          password: authPassword,
+        })
+
+        if (signInError) {
+          setIsSubmitting(false)
+          setStatusMessage(`A fiók létrejött, de a visszajelzéshez erősítsd meg az email címedet. ${signInError.message}`)
+          return
+        }
+
+        accountUser = signInData.user
+      }
+
+      setCurrentUser(accountUser)
+    }
+
+    if (!accountUser) {
+      setIsSubmitting(false)
+      setStatusMessage('Válassz egy visszajelzési módot, vagy jelentkez be a meglévő fiókodba.')
+      return
+    }
 
     const { error: deleteError } = await supabase
       .from('guests')
       .delete()
-      .eq('user_id', currentUser.id)
+      .eq('user_id', accountUser.id)
 
     if (deleteError) {
       setIsSubmitting(false)
@@ -181,7 +371,8 @@ export default function RsvpPage() {
     }
 
     const rows = guestsToSave.map((guest) => ({
-      user_id: currentUser.id,
+      user_id: accountUser.id,
+      email: guestEmail.trim() || accountUser.email || null,
       name: guest.name.trim(),
       response: attending,
       allergies: attending ? formatAllergies(guest) : '',
@@ -198,9 +389,12 @@ export default function RsvpPage() {
       return
     }
 
+    setAuthMode(null)
+    setAuthPassword('')
+    setAuthPasswordConfirm('')
     setHasResponded(true)
     setIsEditing(false)
-    setStatusMessage('Köszönjük, hogy visszajeleztél.')
+    setStatusMessage('Sikeresen visszajeleztél. Később a profilodon belül is módosíthatod a választ.')
   }
 
   if (isLoading) {
@@ -224,15 +418,45 @@ export default function RsvpPage() {
 
         {hasResponded && !isEditing ? (
           <div className="rsvp-summary">
-            <p className="form-message">Már válaszoltál. Köszönjük, hogy visszajeleztél.</p>
-            <button type="button" onClick={() => setIsEditing(true)}>
-              Válasz módosítása
-            </button>
+            <p className="form-message">
+              {statusMessage || 'Már válaszoltál. Köszönjük, hogy visszajeleztél.'}
+            </p>
+            {currentUser && (
+              <button type="button" onClick={() => setIsEditing(true)}>
+                Válasz módosítása
+              </button>
+            )}
           </div>
         ) : (
           <form className="auth-form rsvp-form" onSubmit={handleSubmit}>
+            {!currentUser && (
+              <div className="rsvp-account-fields">
+                <label htmlFor="rsvp-email">Email cím *</label>
+                <input
+                  id="rsvp-email"
+                  type="email"
+                  placeholder="email@example.com"
+                  autoComplete="email"
+                  value={guestEmail}
+                  onChange={(event) => setGuestEmail(event.target.value)}
+                  required
+                />
+
+                <label htmlFor="rsvp-name">Név *</label>
+                <input
+                  id="rsvp-name"
+                  type="text"
+                  placeholder="Teljes neved"
+                  autoComplete="name"
+                  value={guestName}
+                  onChange={(event) => handleGuestNameChange(event.target.value)}
+                  required
+                />
+              </div>
+            )}
+
             <fieldset>
-              <legend>Részt tudsz venni az esküvőn?</legend>
+              <legend>Részt tudsz venni az esküvőn? *</legend>
               <label className="choice-card">
                 <input
                   type="radio"
@@ -255,7 +479,7 @@ export default function RsvpPage() {
 
             {response === 'yes' && (
               <>
-                <label htmlFor="guest-count">Hányan érkeztek?</label>
+                <label htmlFor="guest-count">Hányan érkeztek? *</label>
                 <input
                   id="guest-count"
                   type="number"
@@ -270,14 +494,18 @@ export default function RsvpPage() {
                     <fieldset className="guest-card" key={`guest-${index + 1}`}>
                       <legend>{index + 1}. vendég</legend>
 
-                      <label htmlFor={`guest-name-${index}`}>Név</label>
-                      <input
-                        id={`guest-name-${index}`}
-                        type="text"
-                        value={guest.name}
-                        onChange={(event) => updateGuest(index, 'name', event.target.value)}
-                        required
-                      />
+                      {index > 0 && (
+                        <>
+                          <label htmlFor={`guest-name-${index}`}>Név *</label>
+                          <input
+                            id={`guest-name-${index}`}
+                            type="text"
+                            value={guest.name}
+                            onChange={(event) => updateGuest(index, 'name', event.target.value)}
+                            required
+                          />
+                        </>
+                      )}
 
                       <p>Ételallergia</p>
                       <div className="allergy-options">
@@ -328,10 +556,129 @@ export default function RsvpPage() {
 
             {statusMessage && <p className="form-message">{statusMessage}</p>}
 
-            <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Beküldés...' : 'Beküldés'}
-            </button>
+            {!currentUser && response && guestName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()) ? (
+              <div className="rsvp-option-grid rsvp-submit-options">
+                <button
+                  type="button"
+                  className="rsvp-submit-option rsvp-submit-guest"
+                  onClick={() => handleSubmit(null, 'guest')}
+                  disabled={isSubmitting}
+                >
+                  <strong>Beküldés regisztráció nélkül</strong>
+                  <span>Nem tudod majd módosítani a választ.</span>
+                </button>
+                <button
+                  type="button"
+                  className="rsvp-submit-option rsvp-submit-preferred"
+                  onClick={() => openAuthModal('register')}
+                  disabled={isSubmitting}
+                >
+                  <strong>Beküldés regisztrációval</strong>
+                  <span>Fiókkal később módosíthatod.</span>
+                </button>
+                <button
+                  type="button"
+                  className="rsvp-submit-option"
+                  onClick={() => openAuthModal('login')}
+                  disabled={isSubmitting}
+                >
+                  <strong>Már van fiókom</strong>
+                  <span>Belépés és visszajelzés.</span>
+                </button>
+              </div>
+            ) : currentUser ? (
+              <button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Beküldés...' : 'Beküldés'}
+              </button>
+            ) : null}
           </form>
+        )}
+
+        {authModalMode && (
+          <div
+            className="rsvp-auth-backdrop"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeAuthModal()
+            }}
+          >
+            <section
+              className="rsvp-auth-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="rsvp-auth-title"
+            >
+              <button
+                type="button"
+                className="rsvp-auth-close"
+                onClick={closeAuthModal}
+                aria-label="Bezárás"
+              >
+                ×
+              </button>
+              <p className="eyebrow">{authModalMode === 'register' ? 'Új fiók' : 'Bejelentkezés'}</p>
+              <h2 id="rsvp-auth-title">
+                {authModalMode === 'register' ? 'Regisztráció és visszajelzés' : 'Belépés és visszajelzés'}
+              </h2>
+
+              <form
+                className="auth-form rsvp-auth-form"
+                onSubmit={authModalMode === 'register'
+                  ? (event) => {
+                      event.preventDefault()
+                      closeAuthModal()
+                      handleSubmit(null, 'register')
+                    }
+                  : handleLogin}
+              >
+                <label htmlFor="rsvp-modal-email">Email cím *</label>
+                <input
+                  id="rsvp-modal-email"
+                  type="email"
+                  autoComplete="email"
+                  value={guestEmail}
+                  onChange={(event) => setGuestEmail(event.target.value)}
+                  required
+                />
+
+                <label htmlFor="rsvp-modal-password">
+                  Jelszó *
+                </label>
+                <input
+                  id="rsvp-modal-password"
+                  type="password"
+                  autoComplete={authModalMode === 'register' ? 'new-password' : 'current-password'}
+                  value={authPassword}
+                  onChange={(event) => setAuthPassword(event.target.value)}
+                  required
+                />
+
+                {authModalMode === 'register' && (
+                  <>
+                    <label htmlFor="rsvp-modal-password-confirm">Jelszó újra *</label>
+                    <input
+                      id="rsvp-modal-password-confirm"
+                      type="password"
+                      autoComplete="new-password"
+                      value={authPasswordConfirm}
+                      onChange={(event) => setAuthPasswordConfirm(event.target.value)}
+                      required
+                    />
+                  </>
+                )}
+
+                {statusMessage && <p className="form-message">{statusMessage}</p>}
+
+                <button type="submit" disabled={isSubmitting}>
+                  {isSubmitting
+                    ? 'Feldolgozás...'
+                    : authModalMode === 'register'
+                      ? 'Regisztráció és visszajelzés'
+                      : 'Belépés és visszajelzés'}
+                </button>
+              </form>
+            </section>
+          </div>
         )}
 
         <Link className="text-link" to="/">Vissza a főoldalra</Link>
