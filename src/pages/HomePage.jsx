@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import heroMonogram from '../assets/ln_monogram.svg'
+import heroMonogram from '../assets/ln-monogram-only.svg'
 import heroPoster from '../assets/fcaa2d02-5523-4e23-b660-656f0c8e0eea.jpg'
 import infoPhoto from '../assets/d336ad11-89cc-48ea-b1f0-0b53cef877b8.jpg'
 import storyMet from '../assets/3474ed38-0961-44d5-89f0-27b60ba81180.jpg'
@@ -63,7 +63,7 @@ const storyMilestones = [
   {
     year: '2027',
     title: 'A nagy nap',
-    text: 'Most pedig jön a következő fejezet: jövőre összeházasodunk, és szeretnénk, ha ti is velünk lennétek, amikor kimondjuk a boldogító igent.',
+    text: 'Most pedig jön a következő fejezet: összeházasodunk, és szeretnénk, ha ti is velünk lennétek, amikor kimondjuk a boldogító igent.',
     image: storyMet,
     imageAlt: 'Lilla és Norbi egymást átölelve',
   },
@@ -97,7 +97,7 @@ const infoCards = [
   },
   {
     title: 'Nászajándék',
-    text: 'A legnagyobb ajándék számunkra, hogy velünk ünnepeltek. Ha mégis meglepnétek minket, jókívánságaitokat egy borítékban hálásan fogadjuk.',
+    text: 'A legnagyobb ajándék számunkra, hogy velünk ünnepeltek. Ha mégis meglepnétek minket, álmaink nászútjának megvalósításához a legtöbb segítséget a borítékos támogatás jelenti. Szívből köszönjük az összes kalandot, amit nektek hála átélhetünk!.',
   },
 ]
 
@@ -214,7 +214,37 @@ export default function HomePage() {
   const [isSchedulePublished, setIsSchedulePublished] = useState(false)
   const [isVideoMuted, setIsVideoMuted] = useState(true)
   const [isVideoPaused, setIsVideoPaused] = useState(false)
+  const [lightboxIndex, setLightboxIndex] = useState(null)
   const heroVideoRef = useRef(null)
+
+  useEffect(() => {
+    if (lightboxIndex === null) {
+      return undefined
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setLightboxIndex(null)
+      } else if (event.key === 'ArrowLeft') {
+        setLightboxIndex((current) =>
+          current === null ? null : (current - 1 + galleryImages.length) % galleryImages.length,
+        )
+      } else if (event.key === 'ArrowRight') {
+        setLightboxIndex((current) =>
+          current === null ? null : (current + 1) % galleryImages.length,
+        )
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [lightboxIndex])
 
   function playVideo() {
     const video = heroVideoRef.current
@@ -357,6 +387,22 @@ export default function HomePage() {
   }, [])
 
   const showSchedule = isSchedulePublished && scheduleItems.length > 0
+
+  function openLightbox(index) {
+    setLightboxIndex(index)
+  }
+
+  function showPreviousLightboxImage() {
+    setLightboxIndex((current) =>
+      current === null ? null : (current - 1 + galleryImages.length) % galleryImages.length,
+    )
+  }
+
+  function showNextLightboxImage() {
+    setLightboxIndex((current) =>
+      current === null ? null : (current + 1) % galleryImages.length,
+    )
+  }
 
   return (
     <main>
@@ -613,13 +659,70 @@ export default function HomePage() {
           </p>
         </div>
         <div className="gallery-track" aria-label="Lapozható képgaléria" tabIndex="0">
-          {galleryImages.map((image) => (
+          {galleryImages.map((image, index) => (
             <figure className="gallery-card" key={image.alt}>
-              <img src={image.src} alt={image.alt} loading="lazy" />
+              <button
+                type="button"
+                className="gallery-card-open"
+                onClick={() => openLightbox(index)}
+                aria-label={`${image.alt} megnyitása nagyban`}
+              >
+                <img src={image.src} alt={image.alt} loading="lazy" />
+              </button>
             </figure>
           ))}
         </div>
       </section>
+
+      {lightboxIndex !== null && (
+        <div
+          className="gallery-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Galéria nagyított nézet"
+          onClick={() => setLightboxIndex(null)}
+        >
+          <button
+            type="button"
+            className="gallery-lightbox-close"
+            onClick={() => setLightboxIndex(null)}
+            aria-label="Nagyított kép bezárása"
+          >
+            ×
+          </button>
+          <button
+            type="button"
+            className="gallery-lightbox-arrow gallery-lightbox-prev"
+            onClick={(event) => {
+              event.stopPropagation()
+              showPreviousLightboxImage()
+            }}
+            aria-label="Előző kép"
+          >
+            ‹
+          </button>
+          <figure
+            className="gallery-lightbox-content"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <img
+              src={galleryImages[lightboxIndex].src}
+              alt={galleryImages[lightboxIndex].alt}
+            />
+          </figure>
+          <button
+            type="button"
+            className="gallery-lightbox-arrow gallery-lightbox-next"
+            onClick={(event) => {
+              event.stopPropagation()
+              showNextLightboxImage()
+            }}
+            aria-label="Következő kép"
+          >
+            ›
+          </button>
+        </div>
+      )}
     </main>
   )
 }

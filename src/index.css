@@ -514,7 +514,7 @@ main {
 
 .hero-monogram {
   display: block;
-  width: clamp(190px, 24vw, 280px);
+  width: clamp(140px, 18vw, 200px);
   height: auto;
   margin-bottom: 18px;
   filter: drop-shadow(0 4px 14px rgba(20, 31, 20, 0.4));
@@ -699,7 +699,7 @@ main {
   color: var(--ink);
   text-decoration: none;
   background: rgba(255, 248, 231, 0.72);
-  border: 1px solid rgba(112, 84, 50, 0.16);
+  border: 1px solid rgba(112, 84, 50, 0.14);
   border-radius: 6px;
   box-shadow: 0 14px 32px rgba(36, 53, 31, 0.08);
   backdrop-filter: blur(6px);
@@ -1027,21 +1027,11 @@ p {
 
 /* Monogram L & N */
 .monogram {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-serif);
-  font-size: clamp(30px, 4vw, 42px);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--gold);
-  line-height: 1;
-}
-
-.monogram span {
-  font-size: 0.7em;
-  font-style: italic;
-  opacity: 0.85;
+  display: block;
+  width: clamp(80px, 12vw, 110px);
+  height: auto;
+  margin-inline: auto;
+  object-fit: contain;
 }
 
 /* Finom megjelenő animáció görgetéskor */
@@ -1259,11 +1249,115 @@ p {
   scroll-snap-align: start;
 }
 
+.gallery-card-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  cursor: zoom-in;
+  background: transparent;
+  border: 0;
+}
+
 /* A kártya a saját képe arányát veszi fel, így nincs vágás és nincs üres hely */
 .gallery-card img {
+  display: block;
   width: 100%;
   height: auto;
   object-fit: cover;
+}
+
+.gallery-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 56px 88px;
+  background: rgba(10, 16, 12, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.gallery-lightbox-content {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+
+.gallery-lightbox-content img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(100dvh - 150px);
+  object-fit: contain;
+  border-radius: 3px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
+}
+
+.gallery-lightbox-content figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 14px;
+  color: #fff8e7;
+  font-size: 14px;
+  background: rgba(20, 37, 26, 0.82);
+}
+
+.gallery-lightbox-close,
+.gallery-lightbox-arrow {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  color: #fff8e7;
+  cursor: pointer;
+  background: rgba(20, 37, 26, 0.82);
+  border: 1px solid rgba(232, 199, 102, 0.68);
+  border-radius: 50%;
+}
+
+.gallery-lightbox-close {
+  top: 18px;
+  right: 18px;
+  font-family: var(--font-sans);
+  font-size: 34px;
+  line-height: 1;
+}
+
+.gallery-lightbox-arrow {
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: Georgia, serif;
+  font-size: 38px;
+  line-height: 1;
+}
+
+.gallery-lightbox-prev {
+  left: 18px;
+}
+
+.gallery-lightbox-next {
+  right: 18px;
+}
+
+.gallery-lightbox-close:hover,
+.gallery-lightbox-arrow:hover {
+  background: rgba(45, 71, 38, 0.96);
 }
 
 .gallery-card figcaption {
