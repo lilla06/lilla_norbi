@@ -35,7 +35,10 @@ jobs:
         run: npm ci
 
       - name: Build
-        run: npm run build
+        run: |
+          node --version
+          npm --version
+          npm run build -- --debug
 
       # GitHub Pages statikusan szolgal ki, ezert a kliensoldali route-ok
       # (pl. /admin/tasks) frissitesnel 404-et adnanak. A 404.html ugyanaz,
