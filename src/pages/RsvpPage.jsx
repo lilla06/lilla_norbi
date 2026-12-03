@@ -594,7 +594,15 @@ export default function RsvpPage() {
               <button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Beküldés...' : 'Beküldés'}
               </button>
-            ) : null}
+            ) : (
+              <p className="form-message" role="status">
+                A beküldési lehetőségek azért nem jelennek meg, mert {!response
+                  ? 'még nem választottad ki, hogy részt tudsz-e venni.'
+                  : !guestName.trim()
+                    ? 'még nem adtad meg a nevedet.'
+                    : 'nem adtál meg érvényes email címet.'}
+              </p>
+            )}
           </form>
         )}
 
