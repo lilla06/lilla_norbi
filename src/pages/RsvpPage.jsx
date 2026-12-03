@@ -114,7 +114,9 @@ export default function RsvpPage() {
 
     if (nextResponse === 'no') {
       setGuestCount(1)
-      setGuests([createGuest(guestName)])
+      setGuests([createGuest(
+        guests[0]?.name || currentUser?.user_metadata?.name || currentUser?.email || guestName,
+      )])
     } else if (guests.length === 1 && !guests[0].name.trim()) {
       setGuests([createGuest(guestName)])
     }
@@ -177,7 +179,11 @@ export default function RsvpPage() {
     setAuthPassword('')
     setAuthModalMode(null)
 
-    await handleSubmit(null, 'login', data.user)
+    const saved = await handleSubmit(null, 'login', data.user)
+
+    if (!saved) {
+      return
+    }
 
     const { data: existingRows } = await supabase
       .from('guests')
@@ -211,6 +217,12 @@ export default function RsvpPage() {
   function handleGuestCountChange(event) {
     const nextCount = Number(event.target.value)
 
+    if (!Number.isInteger(nextCount) || nextCount < 1 || nextCount > 10) {
+      setStatusMessage('Legfeljebb 10 vendég érkezhet.')
+      return
+    }
+
+    setStatusMessage('')
     setGuestCount(nextCount)
     setGuests((currentGuests) => {
       const nextGuests = [...currentGuests]
@@ -255,7 +267,7 @@ export default function RsvpPage() {
 
     if (!response) {
       setStatusMessage('Kérlek válaszd ki, hogy részt tudsz-e venni.')
-      return
+      return false
     }
 
     const attending = response === 'yes'
@@ -263,26 +275,31 @@ export default function RsvpPage() {
 
     if (guestsToSave.some((guest) => !guest.name.trim())) {
       setStatusMessage('Kérlek add meg minden vendég nevét.')
-      return
+      return false
+    }
+
+    if (attending && (guestsToSave.length < 1 || guestsToSave.length > 10)) {
+      setStatusMessage('Legfeljebb 10 vendég érkezhet.')
+      return false
     }
 
     if (!accountUserOverride && !currentUser && effectiveAuthMode === 'guest' && !guestEmail.trim()) {
       setStatusMessage('A visszajelzéshez add meg az email címedet.')
-      return
+      return false
     }
 
     if (!accountUserOverride && !currentUser && effectiveAuthMode === 'register') {
       if (!guestEmail.trim()) {
         setStatusMessage('A regisztrációhoz add meg az email címedet.')
-        return
+        return false
       }
       if (!authPassword || authPassword.length < 6) {
         setStatusMessage('A jelszónak legalább 6 karakter hosszúnak kell lennie.')
-        return
+        return false
       }
       if (authPassword !== authPasswordConfirm) {
         setStatusMessage('A két jelszó nem egyezik.')
-        return
+        return false
       }
     }
 
@@ -305,13 +322,13 @@ export default function RsvpPage() {
 
       if (error) {
         setStatusMessage(`Nem sikerült menteni a visszajelzést: ${error.message}`)
-        return
+        return false
       }
 
       setHasResponded(true)
       setIsEditing(false)
       setStatusMessage('Sikeresen visszajeleztél. Ezt a választ regisztráció nélkül később már nem tudod módosítani.')
-      return
+      return true
     }
 
     let accountUser = accountUserOverride || currentUser
@@ -330,7 +347,7 @@ export default function RsvpPage() {
       if (signUpError) {
         setIsSubmitting(false)
         setStatusMessage(`Nem sikerült a regisztráció: ${signUpError.message}`)
-        return
+        return false
       }
 
       accountUser = signUpData.session?.user || null
@@ -344,7 +361,7 @@ export default function RsvpPage() {
         if (signInError) {
           setIsSubmitting(false)
           setStatusMessage(`A fiók létrejött, de a visszajelzéshez erősítsd meg az email címedet. ${signInError.message}`)
-          return
+          return false
         }
 
         accountUser = signInData.user
@@ -356,37 +373,23 @@ export default function RsvpPage() {
     if (!accountUser) {
       setIsSubmitting(false)
       setStatusMessage('Válassz egy visszajelzési módot, vagy jelentkez be a meglévő fiókodba.')
-      return
-    }
-
-    const { error: deleteError } = await supabase
-      .from('guests')
-      .delete()
-      .eq('user_id', accountUser.id)
-
-    if (deleteError) {
-      setIsSubmitting(false)
-      setStatusMessage(`Nem sikerült módosítani a korábbi választ: ${deleteError.message}`)
-      return
+      return false
     }
 
     const rows = guestsToSave.map((guest) => ({
-      user_id: accountUser.id,
-      email: guestEmail.trim() || accountUser.email || null,
       name: guest.name.trim(),
       response: attending,
       allergies: attending ? formatAllergies(guest) : '',
       accommodation_requested: attending ? guest.accommodationRequested : false,
-      accommodation_status: 'pending',
     }))
 
-    const { error } = await supabase.from('guests').insert(rows)
+    const { error } = await supabase.rpc('save_user_rsvp', { p_guests: rows })
 
     setIsSubmitting(false)
 
     if (error) {
       setStatusMessage(`Nem sikerült menteni az RSVP választ: ${error.message}`)
-      return
+      return false
     }
 
     setAuthMode(null)
@@ -395,6 +398,7 @@ export default function RsvpPage() {
     setHasResponded(true)
     setIsEditing(false)
     setStatusMessage('Sikeresen visszajeleztél. Később a profilodon belül is módosíthatod a választ.')
+    return true
   }
 
   if (isLoading) {

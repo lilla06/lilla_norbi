@@ -1,7 +1,11 @@
+import lnMonogram from '../assets/ln-monogram-only.svg'
+
 export default function Monogram({ className = '' }) {
   return (
-    <span className={`monogram ${className}`.trim()} aria-label="Lilla és Norbi">
-      L <span>&amp;</span> N
-    </span>
+    <img
+      className={`monogram ${className}`.trim()}
+      src={lnMonogram}
+      alt="Lilla és Norbi"
+    />
   )
 }
