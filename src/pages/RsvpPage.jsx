@@ -596,11 +596,11 @@ export default function RsvpPage() {
               </button>
             ) : (
               <p className="form-message" role="status">
-                A beküldési lehetőségek azért nem jelennek meg, mert {!response
-                  ? 'még nem választottad ki, hogy részt tudsz-e venni.'
+                {!response
+                  ? 'Válaszd ki a részvételi szándékodat a beküldéshez.'
                   : !guestName.trim()
-                    ? 'még nem adtad meg a nevedet.'
-                    : 'nem adtál meg érvényes email címet.'}
+                    ? 'Add meg a neved a beküldéshez.'
+                    : 'Adj meg érvényes email-címet a beküldéshez.'}
               </p>
             )}
           </form>
