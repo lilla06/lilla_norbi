@@ -500,9 +500,6 @@ export default function HomePage() {
               <Link className="btn-primary" to="/rsvp">
                 Visszajelzés
               </Link>
-              <a className="btn-ghost" href="#invitation">
-                Tovább
-              </a>
             </div>
           </div>
         </div>

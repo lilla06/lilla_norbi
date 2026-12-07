@@ -215,15 +215,23 @@ export default function RsvpPage() {
   }
 
   function handleGuestCountChange(event) {
-    const nextCount = Number(event.target.value)
+    const rawCount = event.target.value
+
+    setGuestCount(rawCount)
+
+    if (rawCount === '') {
+      setStatusMessage('')
+      return
+    }
+
+    const nextCount = Number(rawCount)
 
     if (!Number.isInteger(nextCount) || nextCount < 1 || nextCount > 10) {
-      setStatusMessage('Legfeljebb 10 vendég érkezhet.')
+      setStatusMessage('A létszám 1 és 10 közötti egész szám legyen.')
       return
     }
 
     setStatusMessage('')
-    setGuestCount(nextCount)
     setGuests((currentGuests) => {
       const nextGuests = [...currentGuests]
 
@@ -233,6 +241,15 @@ export default function RsvpPage() {
 
       return nextGuests.slice(0, nextCount)
     })
+  }
+
+  function handleGuestCountBlur() {
+    const nextCount = Number(guestCount)
+
+    if (!Number.isInteger(nextCount) || nextCount < 1 || nextCount > 10 || nextCount !== guests.length) {
+      setGuestCount(guests.length)
+      setStatusMessage('')
+    }
   }
 
   function updateGuest(index, field, value) {
@@ -278,8 +295,15 @@ export default function RsvpPage() {
       return false
     }
 
-    if (attending && (guestsToSave.length < 1 || guestsToSave.length > 10)) {
-      setStatusMessage('Legfeljebb 10 vendég érkezhet.')
+    const submittedGuestCount = Number(guestCount)
+
+    if (attending && (
+      !Number.isInteger(submittedGuestCount)
+      || submittedGuestCount < 1
+      || submittedGuestCount > 10
+      || submittedGuestCount !== guestsToSave.length
+    )) {
+      setStatusMessage('A létszám 1 és 10 közötti egész szám legyen.')
       return false
     }
 
@@ -491,6 +515,7 @@ export default function RsvpPage() {
                   max="10"
                   value={guestCount}
                   onChange={handleGuestCountChange}
+                  onBlur={handleGuestCountBlur}
                 />
 
                 <div className="guest-list">
@@ -569,7 +594,7 @@ export default function RsvpPage() {
                   disabled={isSubmitting}
                 >
                   <strong>Beküldés regisztráció nélkül</strong>
-                  <span>Nem tudod majd módosítani a választ.</span>
+                  <span>Később nem tudod módosítani a válaszod.</span>
                 </button>
                 <button
                   type="button"
@@ -578,7 +603,7 @@ export default function RsvpPage() {
                   disabled={isSubmitting}
                 >
                   <strong>Beküldés regisztrációval</strong>
-                  <span>Fiókkal később módosíthatod.</span>
+                  <span>Később is módosíthatod a válaszod.</span>
                 </button>
                 <button
                   type="button"
@@ -587,7 +612,7 @@ export default function RsvpPage() {
                   disabled={isSubmitting}
                 >
                   <strong>Már van fiókom</strong>
-                  <span>Belépés és visszajelzés.</span>
+                  <span>Belépés és visszajelzés</span>
                 </button>
               </div>
             ) : currentUser ? (

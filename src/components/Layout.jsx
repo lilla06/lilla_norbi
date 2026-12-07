@@ -53,14 +53,15 @@ export default function Layout({ children }) {
   }, [user?.id, user?.app_metadata?.role])
 
   useEffect(() => {
-    if (!location.hash) {
+    if (location.hash) {
+      requestAnimationFrame(() => {
+        document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth' })
+      })
       return
     }
 
-    requestAnimationFrame(() => {
-      document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth' })
-    })
-  }, [location])
+    window.scrollTo(0, 0)
+  }, [location.pathname, location.hash])
 
   function closeMenu() {
     setIsMenuOpen(false)
