@@ -46,6 +46,7 @@ export default function RsvpPage() {
   const [hasResponded, setHasResponded] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [hasRsvpLoadError, setHasRsvpLoadError] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [authMode, setAuthMode] = useState(null)
@@ -57,8 +58,16 @@ export default function RsvpPage() {
 
   useEffect(() => {
     async function loadRsvp() {
-      const { data: userData } = await supabase.auth.getUser()
-      const user = userData.user
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+
+      if (userError && userError.name !== 'AuthSessionMissingError') {
+        setHasRsvpLoadError(true)
+        setStatusMessage(`Nem sikerült ellenőrizni a bejelentkezést: ${userError.message}`)
+        setIsLoading(false)
+        return
+      }
+
+      const user = userData?.user || null
 
       if (!user) {
         setIsLoading(false)
@@ -71,27 +80,32 @@ export default function RsvpPage() {
       setCurrentUser(user)
       setGuests([createGuest(userName)])
 
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('guests')
-        .select('name, response, allergies, accommodation_requested')
+        .select('id, name, response, allergies, accommodation_requested')
         .eq('user_id', user.id)
+        .order('id')
+
+      if (error) {
+        setHasRsvpLoadError(true)
+        setStatusMessage(`Nem sikerült betölteni a korábbi visszajelzést: ${error.message}`)
+        setIsLoading(false)
+        return
+      }
 
       if (data?.length > 0) {
         const isAttending = data.some((guest) => guest.response)
+        const savedGuests = data.map((guest) => createGuest(
+          guest.name,
+          guest.allergies || '',
+          guest.accommodation_requested,
+        ))
 
         setHasResponded(true)
         setIsEditing(false)
         setResponse(isAttending ? 'yes' : 'no')
         setGuestCount(isAttending ? data.length : 1)
-        setGuests(
-          isAttending
-            ? data.map((guest) => createGuest(
-                guest.name,
-                guest.allergies || '',
-                guest.accommodation_requested,
-              ))
-            : [createGuest(userName)],
-        )
+        setGuests(isAttending ? savedGuests : savedGuests.slice(0, 1))
       } else {
         setIsEditing(true)
       }
@@ -167,9 +181,9 @@ export default function RsvpPage() {
       email: guestEmail,
       password: authPassword,
     })
-    setIsSubmitting(false)
 
     if (error) {
+      setIsSubmitting(false)
       setStatusMessage(`Nem sikerült a belépés: ${error.message}`)
       return
     }
@@ -179,38 +193,43 @@ export default function RsvpPage() {
     setAuthPassword('')
     setAuthModalMode(null)
 
-    const saved = await handleSubmit(null, 'login', data.user)
+    const { data: existingRows, error: loadError } = await supabase
+      .from('guests')
+      .select('id, name, response, allergies, accommodation_requested')
+      .eq('user_id', data.user.id)
+      .order('id')
 
-    if (!saved) {
+    if (loadError) {
+      setIsSubmitting(false)
+      setHasRsvpLoadError(true)
+      setStatusMessage(`Sikeresen beléptél, de nem sikerült betölteni a korábbi visszajelzést: ${loadError.message}`)
       return
     }
 
-    const { data: existingRows } = await supabase
-      .from('guests')
-      .select('name, response, allergies, accommodation_requested')
-      .eq('user_id', data.user.id)
-
     if (existingRows?.length > 0) {
       const isAttending = existingRows.some((guest) => guest.response)
+      const savedGuests = existingRows.map((guest) => createGuest(
+        guest.name,
+        guest.allergies || '',
+        guest.accommodation_requested,
+      ))
+
+      setIsSubmitting(false)
       setHasResponded(true)
       setIsEditing(false)
       setResponse(isAttending ? 'yes' : 'no')
       setGuestCount(isAttending ? existingRows.length : 1)
-      setGuests(
-        isAttending
-          ? existingRows.map((guest) => createGuest(
-              guest.name,
-              guest.allergies || '',
-              guest.accommodation_requested,
-            ))
-          : [createGuest(data.user.user_metadata?.name || data.user.email || '')],
-      )
+      setGuests(isAttending ? savedGuests : savedGuests.slice(0, 1))
       setStatusMessage('Sikeresen bejelentkeztél. A korábbi válaszodat módosíthatod.')
     } else {
+      setIsSubmitting(false)
       setHasResponded(false)
       setIsEditing(true)
-      setGuests([createGuest(data.user.user_metadata?.name || data.user.email || '')])
-      setStatusMessage('Sikeresen bejelentkeztél. Folytathatod a visszajelzést.')
+      const saved = await handleSubmit(null, 'login', data.user)
+
+      if (saved) {
+        setStatusMessage('Sikeresen bejelentkeztél. Folytathatod a visszajelzést.')
+      }
     }
   }
 
@@ -279,6 +298,11 @@ export default function RsvpPage() {
   async function handleSubmit(event, submitMode = authMode, accountUserOverride = null) {
     event?.preventDefault()
     setStatusMessage('')
+
+    if (hasRsvpLoadError) {
+      setStatusMessage('A korábbi visszajelzést nem sikerült betölteni. Frissítsd az oldalt mentés előtt.')
+      return false
+    }
 
     const effectiveAuthMode = submitMode || authMode
 
@@ -377,18 +401,29 @@ export default function RsvpPage() {
       accountUser = signUpData.session?.user || null
 
       if (!accountUser) {
-        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-          email: guestEmail.trim(),
-          password: authPassword,
+        const guestRows = guestsToSave.map((guest) => ({
+          name: guest.name.trim(),
+          response: attending,
+          allergies: attending ? formatAllergies(guest) : '',
+          accommodation_requested: attending ? guest.accommodationRequested : false,
+        }))
+
+        const { error: guestSaveError } = await supabase.rpc('submit_guest_rsvp', {
+          p_email: guestEmail.trim(),
+          p_guests: guestRows,
         })
 
-        if (signInError) {
-          setIsSubmitting(false)
-          setStatusMessage(`A fiók létrejött, de a visszajelzéshez erősítsd meg az email címedet. ${signInError.message}`)
+        setIsSubmitting(false)
+
+        if (guestSaveError) {
+          setStatusMessage(`A fiók létrejött, de nem sikerült menteni a visszajelzést: ${guestSaveError.message}`)
           return false
         }
 
-        accountUser = signInData.user
+        setHasResponded(true)
+        setIsEditing(false)
+        setStatusMessage('A visszajelzést elmentettük. Erősítsd meg az emailedet, hogy később módosíthasd a válaszod.')
+        return true
       }
 
       setCurrentUser(accountUser)
@@ -585,7 +620,7 @@ export default function RsvpPage() {
 
             {statusMessage && <p className="form-message">{statusMessage}</p>}
 
-            {!currentUser && response && guestName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()) ? (
+            {!hasRsvpLoadError && !currentUser && response && guestName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()) ? (
               <div className="rsvp-option-grid rsvp-submit-options">
                 <button
                   type="button"
@@ -615,6 +650,10 @@ export default function RsvpPage() {
                   <span>Belépés és visszajelzés</span>
                 </button>
               </div>
+            ) : hasRsvpLoadError ? (
+              <p className="form-message" role="alert">
+                {statusMessage || 'A visszajelzés betöltése nem sikerült. Frissítsd az oldalt mentés előtt.'}
+              </p>
             ) : currentUser ? (
               <button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Beküldés...' : 'Beküldés'}
