@@ -669,7 +669,7 @@ main {
   margin: 0 auto 14px;
 }
 
-.invitation-card p:not(.eyebrow) {
+.invitation-card p:not(.eyebrow):not(.invitation-signature) {
   color: var(--brown-deep);
   font-size: 18px;
   line-height: 1.85;
@@ -678,7 +678,7 @@ main {
 .invitation-signature {
   margin-top: 26px;
   font-family: var(--font-script);
-  font-size: clamp(42px, 5vw, 54px);
+  font-size: clamp(25px, 5vw, 35px);
   line-height: 1;
   color: var(--forest);
 }
@@ -1275,7 +1275,7 @@ p {
 
 .gallery-track {
   display: grid;
-  grid-auto-columns: minmax(260px, 360px);
+  grid-auto-columns: 200px;
   grid-auto-flow: column;
   align-items: start;
   gap: 2px;
@@ -1294,6 +1294,7 @@ p {
 }
 
 .gallery-card {
+  margin: 0 10px;
   overflow: hidden;
   border-radius: 4px;
   scroll-snap-align: start;
@@ -4461,7 +4462,7 @@ p {
   }
 
   .gallery-track {
-    grid-auto-columns: minmax(240px, 82vw);
+    grid-auto-columns: 180px;
     gap: 2px;
   }
 
