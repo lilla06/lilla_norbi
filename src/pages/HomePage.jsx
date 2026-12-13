@@ -22,7 +22,8 @@ import gallerySitting from '../assets/2bd4f1fd-b6e8-4b93-b8f9-fb9f1c688ccb.jpg'
 const heroVideoSrc =
   'https://aqlhjwejodudvfuhmcmi.supabase.co/storage/v1/object/public/wedding_media/save%20the%20date3_compressed2.mp4'
 
-const WEDDING_DATE = new Date(2027, 5, 5, 14, 30, 0)
+// Budapest 2027. júniusában CEST (+02:00), ezért a célidőt fix budapesti eltolással adjuk meg.
+const WEDDING_DATE = new Date('2027-06-05T15:00:00+02:00')
 
 const quickActions = [
   { label: 'Visszajelzés', description: 'RSVP a nagy napra', to: '/rsvp', type: 'route' },
