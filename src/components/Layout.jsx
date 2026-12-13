@@ -53,15 +53,14 @@ export default function Layout({ children }) {
   }, [user?.id, user?.app_metadata?.role])
 
   useEffect(() => {
-    if (location.hash) {
-      requestAnimationFrame(() => {
-        document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth' })
-      })
+    if (!location.hash) {
       return
     }
 
-    window.scrollTo(0, 0)
-  }, [location.pathname, location.hash])
+    requestAnimationFrame(() => {
+      document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth' })
+    })
+  }, [location])
 
   function closeMenu() {
     setIsMenuOpen(false)
@@ -155,9 +154,6 @@ export default function Layout({ children }) {
                 </button>
                 <button type="button" onClick={() => navigateFromMenu('/admin/tasks')}>
                   Feladatok
-                </button>
-                <button type="button" onClick={() => navigateFromMenu('/admin/wishlist')}>
-                  Wishlist
                 </button>
                 <button type="button" onClick={() => navigateFromMenu('/admin/notes')}>
                   Jegyzetek

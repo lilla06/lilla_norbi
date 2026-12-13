@@ -46,7 +46,6 @@ export default function RsvpPage() {
   const [hasResponded, setHasResponded] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-  const [hasRsvpLoadError, setHasRsvpLoadError] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [authMode, setAuthMode] = useState(null)
@@ -58,16 +57,8 @@ export default function RsvpPage() {
 
   useEffect(() => {
     async function loadRsvp() {
-      const { data: userData, error: userError } = await supabase.auth.getUser()
-
-      if (userError && userError.name !== 'AuthSessionMissingError') {
-        setHasRsvpLoadError(true)
-        setStatusMessage(`Nem sikerült ellenőrizni a bejelentkezést: ${userError.message}`)
-        setIsLoading(false)
-        return
-      }
-
-      const user = userData?.user || null
+      const { data: userData } = await supabase.auth.getUser()
+      const user = userData.user
 
       if (!user) {
         setIsLoading(false)
@@ -80,32 +71,27 @@ export default function RsvpPage() {
       setCurrentUser(user)
       setGuests([createGuest(userName)])
 
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('guests')
-        .select('id, name, response, allergies, accommodation_requested')
+        .select('name, response, allergies, accommodation_requested')
         .eq('user_id', user.id)
-        .order('id')
-
-      if (error) {
-        setHasRsvpLoadError(true)
-        setStatusMessage(`Nem sikerült betölteni a korábbi visszajelzést: ${error.message}`)
-        setIsLoading(false)
-        return
-      }
 
       if (data?.length > 0) {
         const isAttending = data.some((guest) => guest.response)
-        const savedGuests = data.map((guest) => createGuest(
-          guest.name,
-          guest.allergies || '',
-          guest.accommodation_requested,
-        ))
 
         setHasResponded(true)
         setIsEditing(false)
         setResponse(isAttending ? 'yes' : 'no')
         setGuestCount(isAttending ? data.length : 1)
-        setGuests(isAttending ? savedGuests : savedGuests.slice(0, 1))
+        setGuests(
+          isAttending
+            ? data.map((guest) => createGuest(
+                guest.name,
+                guest.allergies || '',
+                guest.accommodation_requested,
+              ))
+            : [createGuest(userName)],
+        )
       } else {
         setIsEditing(true)
       }
@@ -128,9 +114,7 @@ export default function RsvpPage() {
 
     if (nextResponse === 'no') {
       setGuestCount(1)
-      setGuests([createGuest(
-        guests[0]?.name || currentUser?.user_metadata?.name || currentUser?.email || guestName,
-      )])
+      setGuests([createGuest(guestName)])
     } else if (guests.length === 1 && !guests[0].name.trim()) {
       setGuests([createGuest(guestName)])
     }
@@ -181,9 +165,9 @@ export default function RsvpPage() {
       email: guestEmail,
       password: authPassword,
     })
+    setIsSubmitting(false)
 
     if (error) {
-      setIsSubmitting(false)
       setStatusMessage(`Nem sikerült a belépés: ${error.message}`)
       return
     }
@@ -193,64 +177,41 @@ export default function RsvpPage() {
     setAuthPassword('')
     setAuthModalMode(null)
 
-    const { data: existingRows, error: loadError } = await supabase
-      .from('guests')
-      .select('id, name, response, allergies, accommodation_requested')
-      .eq('user_id', data.user.id)
-      .order('id')
+    await handleSubmit(null, 'login', data.user)
 
-    if (loadError) {
-      setIsSubmitting(false)
-      setHasRsvpLoadError(true)
-      setStatusMessage(`Sikeresen beléptél, de nem sikerült betölteni a korábbi visszajelzést: ${loadError.message}`)
-      return
-    }
+    const { data: existingRows } = await supabase
+      .from('guests')
+      .select('name, response, allergies, accommodation_requested')
+      .eq('user_id', data.user.id)
 
     if (existingRows?.length > 0) {
       const isAttending = existingRows.some((guest) => guest.response)
-      const savedGuests = existingRows.map((guest) => createGuest(
-        guest.name,
-        guest.allergies || '',
-        guest.accommodation_requested,
-      ))
-
-      setIsSubmitting(false)
       setHasResponded(true)
       setIsEditing(false)
       setResponse(isAttending ? 'yes' : 'no')
       setGuestCount(isAttending ? existingRows.length : 1)
-      setGuests(isAttending ? savedGuests : savedGuests.slice(0, 1))
+      setGuests(
+        isAttending
+          ? existingRows.map((guest) => createGuest(
+              guest.name,
+              guest.allergies || '',
+              guest.accommodation_requested,
+            ))
+          : [createGuest(data.user.user_metadata?.name || data.user.email || '')],
+      )
       setStatusMessage('Sikeresen bejelentkeztél. A korábbi válaszodat módosíthatod.')
     } else {
-      setIsSubmitting(false)
       setHasResponded(false)
       setIsEditing(true)
-      const saved = await handleSubmit(null, 'login', data.user)
-
-      if (saved) {
-        setStatusMessage('Sikeresen bejelentkeztél. Folytathatod a visszajelzést.')
-      }
+      setGuests([createGuest(data.user.user_metadata?.name || data.user.email || '')])
+      setStatusMessage('Sikeresen bejelentkeztél. Folytathatod a visszajelzést.')
     }
   }
 
   function handleGuestCountChange(event) {
-    const rawCount = event.target.value
+    const nextCount = Number(event.target.value)
 
-    setGuestCount(rawCount)
-
-    if (rawCount === '') {
-      setStatusMessage('')
-      return
-    }
-
-    const nextCount = Number(rawCount)
-
-    if (!Number.isInteger(nextCount) || nextCount < 1 || nextCount > 10) {
-      setStatusMessage('A létszám 1 és 10 közötti egész szám legyen.')
-      return
-    }
-
-    setStatusMessage('')
+    setGuestCount(nextCount)
     setGuests((currentGuests) => {
       const nextGuests = [...currentGuests]
 
@@ -260,15 +221,6 @@ export default function RsvpPage() {
 
       return nextGuests.slice(0, nextCount)
     })
-  }
-
-  function handleGuestCountBlur() {
-    const nextCount = Number(guestCount)
-
-    if (!Number.isInteger(nextCount) || nextCount < 1 || nextCount > 10 || nextCount !== guests.length) {
-      setGuestCount(guests.length)
-      setStatusMessage('')
-    }
   }
 
   function updateGuest(index, field, value) {
@@ -299,16 +251,11 @@ export default function RsvpPage() {
     event?.preventDefault()
     setStatusMessage('')
 
-    if (hasRsvpLoadError) {
-      setStatusMessage('A korábbi visszajelzést nem sikerült betölteni. Frissítsd az oldalt mentés előtt.')
-      return false
-    }
-
     const effectiveAuthMode = submitMode || authMode
 
     if (!response) {
       setStatusMessage('Kérlek válaszd ki, hogy részt tudsz-e venni.')
-      return false
+      return
     }
 
     const attending = response === 'yes'
@@ -316,38 +263,26 @@ export default function RsvpPage() {
 
     if (guestsToSave.some((guest) => !guest.name.trim())) {
       setStatusMessage('Kérlek add meg minden vendég nevét.')
-      return false
-    }
-
-    const submittedGuestCount = Number(guestCount)
-
-    if (attending && (
-      !Number.isInteger(submittedGuestCount)
-      || submittedGuestCount < 1
-      || submittedGuestCount > 10
-      || submittedGuestCount !== guestsToSave.length
-    )) {
-      setStatusMessage('A létszám 1 és 10 közötti egész szám legyen.')
-      return false
+      return
     }
 
     if (!accountUserOverride && !currentUser && effectiveAuthMode === 'guest' && !guestEmail.trim()) {
       setStatusMessage('A visszajelzéshez add meg az email címedet.')
-      return false
+      return
     }
 
     if (!accountUserOverride && !currentUser && effectiveAuthMode === 'register') {
       if (!guestEmail.trim()) {
         setStatusMessage('A regisztrációhoz add meg az email címedet.')
-        return false
+        return
       }
       if (!authPassword || authPassword.length < 6) {
         setStatusMessage('A jelszónak legalább 6 karakter hosszúnak kell lennie.')
-        return false
+        return
       }
       if (authPassword !== authPasswordConfirm) {
         setStatusMessage('A két jelszó nem egyezik.')
-        return false
+        return
       }
     }
 
@@ -370,13 +305,13 @@ export default function RsvpPage() {
 
       if (error) {
         setStatusMessage(`Nem sikerült menteni a visszajelzést: ${error.message}`)
-        return false
+        return
       }
 
       setHasResponded(true)
       setIsEditing(false)
       setStatusMessage('Sikeresen visszajeleztél. Ezt a választ regisztráció nélkül később már nem tudod módosítani.')
-      return true
+      return
     }
 
     let accountUser = accountUserOverride || currentUser
@@ -395,35 +330,24 @@ export default function RsvpPage() {
       if (signUpError) {
         setIsSubmitting(false)
         setStatusMessage(`Nem sikerült a regisztráció: ${signUpError.message}`)
-        return false
+        return
       }
 
       accountUser = signUpData.session?.user || null
 
       if (!accountUser) {
-        const guestRows = guestsToSave.map((guest) => ({
-          name: guest.name.trim(),
-          response: attending,
-          allergies: attending ? formatAllergies(guest) : '',
-          accommodation_requested: attending ? guest.accommodationRequested : false,
-        }))
-
-        const { error: guestSaveError } = await supabase.rpc('submit_guest_rsvp', {
-          p_email: guestEmail.trim(),
-          p_guests: guestRows,
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+          email: guestEmail.trim(),
+          password: authPassword,
         })
 
-        setIsSubmitting(false)
-
-        if (guestSaveError) {
-          setStatusMessage(`A fiók létrejött, de nem sikerült menteni a visszajelzést: ${guestSaveError.message}`)
-          return false
+        if (signInError) {
+          setIsSubmitting(false)
+          setStatusMessage(`A fiók létrejött, de a visszajelzéshez erősítsd meg az email címedet. ${signInError.message}`)
+          return
         }
 
-        setHasResponded(true)
-        setIsEditing(false)
-        setStatusMessage('A visszajelzést elmentettük. Erősítsd meg az emailedet, hogy később módosíthasd a válaszod.')
-        return true
+        accountUser = signInData.user
       }
 
       setCurrentUser(accountUser)
@@ -432,23 +356,37 @@ export default function RsvpPage() {
     if (!accountUser) {
       setIsSubmitting(false)
       setStatusMessage('Válassz egy visszajelzési módot, vagy jelentkez be a meglévő fiókodba.')
-      return false
+      return
+    }
+
+    const { error: deleteError } = await supabase
+      .from('guests')
+      .delete()
+      .eq('user_id', accountUser.id)
+
+    if (deleteError) {
+      setIsSubmitting(false)
+      setStatusMessage(`Nem sikerült módosítani a korábbi választ: ${deleteError.message}`)
+      return
     }
 
     const rows = guestsToSave.map((guest) => ({
+      user_id: accountUser.id,
+      email: guestEmail.trim() || accountUser.email || null,
       name: guest.name.trim(),
       response: attending,
       allergies: attending ? formatAllergies(guest) : '',
       accommodation_requested: attending ? guest.accommodationRequested : false,
+      accommodation_status: 'pending',
     }))
 
-    const { error } = await supabase.rpc('save_user_rsvp', { p_guests: rows })
+    const { error } = await supabase.from('guests').insert(rows)
 
     setIsSubmitting(false)
 
     if (error) {
       setStatusMessage(`Nem sikerült menteni az RSVP választ: ${error.message}`)
-      return false
+      return
     }
 
     setAuthMode(null)
@@ -457,7 +395,6 @@ export default function RsvpPage() {
     setHasResponded(true)
     setIsEditing(false)
     setStatusMessage('Sikeresen visszajeleztél. Később a profilodon belül is módosíthatod a választ.')
-    return true
   }
 
   if (isLoading) {
@@ -550,7 +487,6 @@ export default function RsvpPage() {
                   max="10"
                   value={guestCount}
                   onChange={handleGuestCountChange}
-                  onBlur={handleGuestCountBlur}
                 />
 
                 <div className="guest-list">
@@ -620,7 +556,7 @@ export default function RsvpPage() {
 
             {statusMessage && <p className="form-message">{statusMessage}</p>}
 
-            {!hasRsvpLoadError && !currentUser && response && guestName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()) ? (
+            {!currentUser && response && guestName.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()) ? (
               <div className="rsvp-option-grid rsvp-submit-options">
                 <button
                   type="button"
@@ -629,7 +565,7 @@ export default function RsvpPage() {
                   disabled={isSubmitting}
                 >
                   <strong>Beküldés regisztráció nélkül</strong>
-                  <span>Később nem tudod módosítani a válaszod.</span>
+                  <span>Nem tudod majd módosítani a választ.</span>
                 </button>
                 <button
                   type="button"
@@ -638,7 +574,7 @@ export default function RsvpPage() {
                   disabled={isSubmitting}
                 >
                   <strong>Beküldés regisztrációval</strong>
-                  <span>Később is módosíthatod a válaszod.</span>
+                  <span>Fiókkal később módosíthatod.</span>
                 </button>
                 <button
                   type="button"
@@ -647,26 +583,14 @@ export default function RsvpPage() {
                   disabled={isSubmitting}
                 >
                   <strong>Már van fiókom</strong>
-                  <span>Belépés és visszajelzés</span>
+                  <span>Belépés és visszajelzés.</span>
                 </button>
               </div>
-            ) : hasRsvpLoadError ? (
-              <p className="form-message" role="alert">
-                {statusMessage || 'A visszajelzés betöltése nem sikerült. Frissítsd az oldalt mentés előtt.'}
-              </p>
             ) : currentUser ? (
               <button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Beküldés...' : 'Beküldés'}
               </button>
-            ) : (
-              <p className="form-message" role="status">
-                {!response
-                  ? 'Válaszd ki a részvételi szándékodat a beküldéshez.'
-                  : !guestName.trim()
-                    ? 'Add meg a neved a beküldéshez.'
-                    : 'Adj meg érvényes email-címet a beküldéshez.'}
-              </p>
-            )}
+            ) : null}
           </form>
         )}
 

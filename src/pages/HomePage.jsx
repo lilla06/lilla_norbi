@@ -22,7 +22,9 @@ import gallerySitting from '../assets/2bd4f1fd-b6e8-4b93-b8f9-fb9f1c688ccb.jpg'
 const heroVideoSrc =
   'https://aqlhjwejodudvfuhmcmi.supabase.co/storage/v1/object/public/wedding_media/save%20the%20date3_compressed2.mp4'
 
-const WEDDING_DATE = new Date(2027, 5, 5, 14, 30, 0)
+// Budapest 2027. júniusában CEST (+02:00), ezért az időpontot fix
+// budapesti időzóna-eltolással adjuk meg, így minden böngészőből ugyanazt mutatja.
+const WEDDING_DATE = new Date('2027-06-05T15:00:00+02:00')
 
 const quickActions = [
   { label: 'Visszajelzés', description: 'RSVP a nagy napra', to: '/rsvp', type: 'route' },
@@ -500,6 +502,9 @@ export default function HomePage() {
               <Link className="btn-primary" to="/rsvp">
                 Visszajelzés
               </Link>
+              <a className="btn-ghost" href="#invitation">
+                Tovább
+              </a>
             </div>
           </div>
         </div>
@@ -548,34 +553,45 @@ export default function HomePage() {
         )}
       </section>
 
-      <section id="important-info" className="editorial-section important-info-section reveal">
+      <section id="story" className="content-section story-section reveal">
         <div className="section-head">
-          <p className="eyebrow">Vendéginformációk</p>
-          <h2>Fontos információk</h2>
+          <p className="eyebrow">A történetünk</p>
+          <h2>Az út idáig</h2>
           <div className="gold-divider">
             <span>&#10022;</span>
           </div>
         </div>
-        <div className="info-feature">
-          <article className="info-card info-image-card">
-            <img src={infoPhoto} alt="Lilla és Norbi ölelkezve a tónál" loading="lazy" />
-          </article>
-          <div className="info-feature-cards">
-            {infoCards.slice(0, 3).map((card) => (
+        <ol className="story-list">
+          {storyMilestones.map((milestone) => (
+            <li className="story-item reveal" key={milestone.year}>
+              <div className="story-photo">
+                <img src={milestone.image} alt={milestone.imageAlt} loading="lazy" />
+              </div>
+              <div className="story-copy">
+                <span className="story-year">{milestone.year}</span>
+                <h3>{milestone.title}</h3>
+                <p>{milestone.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="important-info" className="editorial-section is-reversed reveal">
+        <div className="editorial-media">
+          <img src={infoPhoto} alt="Lilla és Norbi ölelkezve a tónál" loading="lazy" />
+        </div>
+        <div className="editorial-body">
+          <p className="eyebrow">Vendéginformációk</p>
+          <h2>Fontos információk</h2>
+          <div className="info-grid">
+            {infoCards.map((card) => (
               <article className="info-card" key={card.title}>
                 <h3>{card.title}</h3>
                 <p>{card.text}</p>
               </article>
             ))}
           </div>
-        </div>
-        <div className="info-grid">
-          {infoCards.slice(3).map((card) => (
-            <article className="info-card" key={card.title}>
-              <h3>{card.title}</h3>
-              <p>{card.text}</p>
-            </article>
-          ))}
         </div>
       </section>
 
@@ -618,7 +634,7 @@ export default function HomePage() {
           </div>
           <p className="section-lead">
             Az esküvő témája az elvarázsolt erdő. Kérünk Titeket, öltözzetek az erdő
-            színvilágához: zöldek, barnák, bézs árnyalatok. Kérjük kerüljétek a harsány színeket, pirosat, pinket.
+            színvilágához: zöldek, barnák, bézs árnyalatok. Kérjük kerüljétek a hrsány színeket, pirosat, pinket.
             A szertartás füves területen lesz, így kérjük ehhez megfelelő cipőt válasszatok.
           </p>
         </div>
@@ -630,30 +646,6 @@ export default function HomePage() {
             </figure>
           ))}
         </div>
-      </section>
-
-      <section id="story" className="content-section story-section reveal">
-        <div className="section-head">
-          <p className="eyebrow">A történetünk</p>
-          <h2>Az út idáig</h2>
-          <div className="gold-divider">
-            <span>&#10022;</span>
-          </div>
-        </div>
-        <ol className="story-list">
-          {storyMilestones.map((milestone) => (
-            <li className="story-item reveal" key={milestone.year}>
-              <div className="story-photo">
-                <img src={milestone.image} alt={milestone.imageAlt} loading="lazy" />
-              </div>
-              <div className="story-copy">
-                <span className="story-year">{milestone.year}</span>
-                <h3>{milestone.title}</h3>
-                <p>{milestone.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
       </section>
 
       <section id="gallery" className="content-section gallery-section reveal">
