@@ -82,7 +82,7 @@ function scheduleMinutes(time) {
 const infoCards = [
   {
     title: 'Érkezés',
-    text: '2027. június 5-én, 14:30 kor veszi kezdetét a templomi szertartás. Kérünk titeket hogy legkésőbb 14:15-re érkezzetek a helyszínre. A templomi szertartás után a násznép a Kisoroszi Magyar Golf Clubba megy kocsival, ahol a polgári szertartást és a lakodalmat tartjuk.',
+    text: '2027. június 5-én, 15:00 kor veszi kezdetét a templomi szertartás. Kérünk titeket hogy legkésőbb 14:45-re érkezzetek a helyszínre. A templomi szertartás után a násznép a Kisoroszi Magyar Golf Clubba megy kocsival, ahol a polgári szertartást és a lakodalmat tartjuk.',
   },
   {
     title: 'Helyszín',
@@ -520,7 +520,7 @@ export default function HomePage() {
           </div>
           <p>
             Nagy örömmel hívunk meg Benneteket, hogy részesei legyetek miként veszi kezdetét életünk legnagyobb utazása.
-            A templomi szertartás 2027. június 5-én 14:30-kor veszi kezdetét, a Kisoroszi Szentolvasó Királynéja templomban. Innen megyünk át a Kisoroszi Magyar Golf Clubba, ahol a polgári szertartást és a lakodalmat tartjuk.
+            A templomi szertartás 2027. június 5-én 15:00-kor veszi kezdetét, a Kisoroszi Szentolvasó Királynéja templomban. Innen megyünk át a Kisoroszi Magyar Golf Clubba, ahol a polgári szertartást és a lakodalmat tartjuk.
           </p>
           <p>
             Nagyon kérünk Titeket, hogy legkésőbb 2027. április 1-ig jelezzétek az esküvői honlapunkon, hogy számíthatunk-e a jelenlétetekre.
