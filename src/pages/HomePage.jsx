@@ -79,6 +79,19 @@ function scheduleMinutes(time) {
   return total < 360 ? total + 1440 : total
 }
 
+function getChurchDirectionsUrl() {
+  const destination = '2024 Kisoroszi, Széchenyi út 41, Hungary'
+
+  const platform = navigator.platform || navigator.userAgent || ''
+  const isAppleDevice = /Mac|iPhone|iPad|iPod/i.test(platform)
+
+  if (isAppleDevice) {
+    return `https://maps.apple.com/?daddr=${encodeURIComponent(destination)}&dirflg=d`
+  }
+
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&travelmode=driving`
+}
+
 const infoCards = [
   {
     title: 'Érkezés',
@@ -87,6 +100,7 @@ const infoCards = [
   {
     title: 'Helyszín',
     text: 'A templom címe: 2024 Kisoroszi, Szentolvasó Királynéja templom, Széchenyi út 41. \n A polgári szertartás és a lakodalom helyszíne: Kisoroszi Magyar Golf Club, 2024 Kisoroszi, Kossuth utca 73.',
+    directions: true,
   },
   {
     title: 'Szállás',
@@ -566,6 +580,16 @@ export default function HomePage() {
               <article className="info-card" key={card.title}>
                 <h3>{card.title}</h3>
                 <p>{card.text}</p>
+                {card.directions && (
+                  <a
+                    className="map-directions-button"
+                    href={getChurchDirectionsUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Útvonaltervezés térképen
+                  </a>
+                )}
               </article>
             ))}
           </div>

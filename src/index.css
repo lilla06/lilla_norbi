@@ -887,6 +887,27 @@ main {
   line-height: 1.6;
 }
 
+.map-directions-button {
+  align-self: flex-start;
+  margin-top: 14px;
+  padding: 11px 16px;
+  color: var(--forest-deep);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  background: var(--gold);
+  border: 1px solid var(--gold-deep);
+  border-radius: 999px;
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.map-directions-button:hover {
+  transform: translateY(-2px);
+  background: var(--gold-light);
+}
+
 .schedule-section,
 .dresscode-section,
 .gallery-section {
