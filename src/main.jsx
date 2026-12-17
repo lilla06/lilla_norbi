@@ -4,7 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.jsx'
 
-const routerBasename = import.meta.env.DEV ? '/' : '/lilla_norbi'
+const routerBasename = import.meta.env.DEV ? '/' : '/'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
